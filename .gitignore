@@ -1,0 +1,9 @@
+node_modules/
+data/
+.env
+coverage/
+playwright-report/
+test-results/
+*.sqlite*
+*.log
+
