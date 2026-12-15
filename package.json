@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24.8" },
+  "engines": {
+    "node": ">=24.8"
+  },
   "scripts": {
     "start": "node src/server.mjs",
     "db:migrate": "node scripts/db.mjs migrate",
@@ -11,7 +13,26 @@
     "db:backup": "node scripts/db.mjs backup",
     "db:restore": "node scripts/db.mjs restore",
     "db:plan": "node scripts/db.mjs plan",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "types:generate": "openapi-typescript openapi.json -o public/api-types.d.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src public scripts test test-browser",
+    "format": "prettier --write src public scripts test test-browser",
+    "format:check": "prettier --check src public scripts test test-browser",
+    "contract": "redocly lint openapi.json",
+    "test:browser": "playwright test",
+    "html": "html-validate public/index.html"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "1.59",
+    "@redocly/cli": "^2.93.0",
+    "@types/node": "^24.19.5",
+    "eslint": "^9.39.5",
+    "globals": "^14.0.0",
+    "html-validate": "^10.17.1",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.3",
+    "typescript": "5.9"
   }
 }
-
