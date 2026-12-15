@@ -17,4 +17,3 @@ export const unauthenticated = () => new Problem(401, 'authentication-required',
 export const conflict = (message) => new Problem(409, 'conflict', message);
 /** @param {string} message */
 export const invalid = (message) => new Problem(422, 'invalid-input', message);
-

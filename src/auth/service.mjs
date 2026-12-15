@@ -12,10 +12,18 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
 /** @param {string} password @param {Buffer} salt @returns {Promise<Buffer>} */
 function derive(password, salt) {
   return new Promise((resolve, reject) =>
-    argon2('argon2id', {
-      message: Buffer.from(password), nonce: salt, parallelism: 1,
-      tagLength: 32, memory: 19456, passes: 2
-    }, (error, result) => error ? reject(error) : resolve(result))
+    argon2(
+      'argon2id',
+      {
+        message: Buffer.from(password),
+        nonce: salt,
+        parallelism: 1,
+        tagLength: 32,
+        memory: 19456,
+        passes: 2
+      },
+      (error, result) => (error ? reject(error) : resolve(result))
+    )
   );
 }
 
@@ -38,9 +46,9 @@ function createSession(db, userId) {
 export async function register(db, { email, name, password }) {
   const passwordHash = await hashPassword(password);
   return transaction(db, () => {
-    const result = db.prepare(
-      'INSERT INTO users(email,name,password_hash) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING'
-    ).run(email, name, passwordHash);
+    const result = db
+      .prepare('INSERT INTO users(email,name,password_hash) VALUES (?,?,?) ON CONFLICT(email) DO NOTHING')
+      .run(email, name, passwordHash);
     if (!result.changes) throw conflict('Акаунт із цією поштою вже існує.');
     const id = Number(result.lastInsertRowid);
     return { token: createSession(db, id), user: { id, email, name } };
@@ -61,10 +69,13 @@ export async function login(db, { email, password }) {
 /** @param {DatabaseSync} db @param {string|undefined} token */
 export function sessionUser(db, token) {
   if (!token) return null;
-  const row = db.prepare(`
+  const row = db
+    .prepare(
+      `
     SELECT u.id,u.email,u.name FROM sessions s JOIN users u ON u.id=s.user_id
     WHERE s.token_hash=? AND s.expires_at>?`
-  ).get(digest(token), Math.floor(Date.now() / 1000));
+    )
+    .get(digest(token), Math.floor(Date.now() / 1000));
   return row ? { id: Number(row.id), email: String(row.email), name: String(row.name) } : null;
 }
 
@@ -72,4 +83,3 @@ export function sessionUser(db, token) {
 export function logout(db, token) {
   if (token) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(digest(token));
 }
-
