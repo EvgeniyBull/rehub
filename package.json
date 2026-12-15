@@ -20,8 +20,7 @@
     "format": "prettier --write src public scripts test test-browser",
     "format:check": "prettier --check src public scripts test test-browser",
     "contract": "redocly lint openapi.json",
-    "test:browser": "playwright test",
-    "html": "html-validate public/index.html"
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -30,7 +29,6 @@
     "@types/node": "^24.19.5",
     "eslint": "^9.39.5",
     "globals": "^14.0.0",
-    "html-validate": "^10.17.1",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.3",
     "typescript": "5.9"

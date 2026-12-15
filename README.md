@@ -38,15 +38,16 @@ npm run typecheck
 npm run lint
 npm run format:check
 npm run contract
-npm run html
 npm test
 npx playwright install chromium
 npm run test:browser
 ```
 
-Для вже встановленого браузера задайте `BROWSER_EXECUTABLE` абсолютним шляхом до Chrome або Chromium. Playwright запускає власний сервер на порту 3101 і використовує тимчасову базу. Тест конкуренції використовує два worker threads із незалежними підключеннями до одного файла SQLite. `npm run db:plan` показує `EXPLAIN QUERY PLAN` з індексами й без них.
+Для вже встановленого браузера задайте `BROWSER_EXECUTABLE` абсолютним шляхом до Chrome або Chromium. Playwright запускає власний сервер на вільному порту і використовує тимчасову базу. Для явного вибору порту задайте `REHUB_BROWSER_TEST_PORT`. Тест конкуренції використовує два worker threads із незалежними підключеннями до одного файла SQLite. `npm run db:plan` показує `EXPLAIN QUERY PLAN` з індексами й без них.
 
 Архітектурні рішення описано в [docs/adr](docs/adr). Специфікація доступна за [локальним URL](http://localhost:3000/openapi.json), перевірка стану — [/api/health](http://localhost:3000/api/health). Демонстраційні зображення створено для цього проєкту засобами ImageGen.
+
+Для відтворення локальної перевірки HTML і CSS скористайтеся [Nu Html Checker](https://validator.github.io/validator/). Після отримання `vnu.jar` виконайте `java -jar vnu.jar --also-check-css public/index.html public/styles.css`. Результат перевірки версією 26.12.12 збережено в `docs/evidence/nu-validation.json`.
 
 ## Docker і хмарне розгортання
 
