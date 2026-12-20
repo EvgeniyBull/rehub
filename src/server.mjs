@@ -45,7 +45,7 @@ export function application({ path = 'data/rehub.sqlite', origin, secure = false
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self'; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+      "default-src 'self'; img-src 'self' data:; style-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
     );
     if (secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     res.once('finish', () =>
@@ -63,12 +63,16 @@ export function application({ path = 'data/rehub.sqlite', origin, secure = false
     );
     try {
       const url = new URL(req.url ?? '/', 'http://' + (req.headers.host ?? 'localhost'));
-      if (url.pathname.startsWith('/api/')) {
+      if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/media/')) {
         operation = 'api';
         res.setHeader('Cache-Control', 'no-store');
         const { status, data } = await api(req, res, url);
         res.statusCode = status;
         if (data === undefined) return res.end();
+        if (data instanceof Uint8Array) {
+          res.setHeader('Content-Type', 'image/webp');
+          return res.end(data);
+        }
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         return res.end(JSON.stringify(data));
       }

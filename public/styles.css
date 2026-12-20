@@ -395,6 +395,92 @@ textarea {
   top: 0.67rem;
   left: 0.68rem;
 }
+
+.favorite {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 1px solid #d6d5cc;
+  border-radius: 50%;
+  color: var(--ink);
+  background: #fffdf6;
+  font:
+    1.4rem/1 system-ui,
+    sans-serif;
+  text-decoration: none;
+}
+
+.favorite:hover,
+.favorite[aria-pressed='true'] {
+  color: #8a372d;
+  background: #faeae3;
+  border-color: #c6877c;
+  text-decoration: none;
+}
+
+.listing-card .favorite {
+  position: absolute;
+  top: 0.66rem;
+  right: 0.68rem;
+}
+
+.favorite-feedback:not(:empty) {
+  margin-bottom: 0.55rem;
+}
+
+.photo-gallery img.detail-media {
+  background: #eeeae1;
+  object-fit: contain;
+}
+
+.thumbs,
+.photo-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.55rem;
+}
+
+.thumbs button {
+  border: 2px solid #c9c7b9;
+  border-radius: 8px;
+  padding: 3px;
+  background: var(--white);
+}
+
+.thumbs button[aria-pressed='true'] {
+  border-color: var(--green);
+}
+
+.thumbs img,
+.photo-preview img {
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+.photo-preview {
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  width: 8rem;
+  padding: 0.25rem;
+  font-size: 0.8rem;
+}
+
+.photo-preview button {
+  padding: 0.2rem 0.35rem;
+  min-height: 40px;
+}
+
+.photo-credits {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0 0 0 1.2rem;
+}
 .badge {
   display: inline-block;
   border-radius: 99px;

@@ -1,10 +1,24 @@
 import spec from '../../openapi.json' with { type: 'json' };
 import { login, logout, register, sessionUser } from '../auth/service.mjs';
 import { invalid, notFound, Problem, unauthenticated } from '../domain/errors.mjs';
-import { getListing, listListings, metadata } from '../listings/repository.mjs';
-import { archiveListing, completeListing, createListing, editListing } from '../listings/service.mjs';
+import { canViewListing, getListing, listListings, metadata } from '../listings/repository.mjs';
+import {
+  archiveListing,
+  checkEdit,
+  completeListing,
+  createListing,
+  editListing
+} from '../listings/service.mjs';
+import { preparePhotos, readPhoto } from '../listings/photos.mjs';
+import { addFavorite, removeFavorite } from '../listings/favorites.mjs';
 import { listRequests } from '../requests/repository.mjs';
-import { acceptRequest, submitRequest, withdrawRequest } from '../requests/service.mjs';
+import {
+  acceptRequest,
+  closeRequest,
+  reviseRequest,
+  submitRequest,
+  withdrawRequest
+} from '../requests/service.mjs';
 import { normalize, readJson, validateObject, validateParameter } from './validation.mjs';
 
 /** @import { IncomingMessage, ServerResponse } from 'node:http' */
@@ -63,40 +77,61 @@ const actions = {
     setSession(res, '', secure);
     return { status: 204 };
   },
-  listings: ({ db, values }) => ({
+  listings: ({ db, values, user }) => ({
     status: 200,
-    data: listListings(db, { ...values, limit: Number(values.limit ?? 12) })
+    data: listListings(db, { ...values, viewerId: user?.id, limit: Number(values.limit ?? 12) })
   }),
   myListings: (ctx) => ({
     status: 200,
-    data: listListings(ctx.db, { ...ctx.values, limit: Number(ctx.values.limit ?? 12), ownerId: owner(ctx) })
+    data: listListings(ctx.db, {
+      ...ctx.values,
+      limit: Number(ctx.values.limit ?? 12),
+      ownerId: owner(ctx),
+      viewerId: owner(ctx)
+    })
+  }),
+  favorites: (ctx) => ({
+    status: 200,
+    data: listListings(ctx.db, {
+      ...ctx.values,
+      limit: Number(ctx.values.limit ?? 12),
+      viewerId: owner(ctx),
+      onlySaved: true
+    })
+  }),
+  addFavorite: (ctx) => {
+    addFavorite(ctx.db, owner(ctx), listingId(ctx));
+    return { status: 204 };
+  },
+  removeFavorite: (ctx) => {
+    removeFavorite(ctx.db, owner(ctx), listingId(ctx));
+    return { status: 204 };
+  },
+  listingPhoto: (ctx) => ({
+    status: 200,
+    data: readPhoto(ctx.db, '/media/' + String(ctx.values.photoId) + '.webp', ctx.user?.id)
   }),
   listing: (ctx) => {
-    const item = getListing(ctx.db, listingId(ctx));
-    if (!item || item.status === 'archived' || (item.status !== 'open' && item.ownerId !== ctx.user?.id)) {
+    const id = listingId(ctx);
+    if (!canViewListing(ctx.db, id, ctx.user?.id)) {
       throw notFound();
     }
-    return { status: 200, data: item };
+    return { status: 200, data: getListing(ctx.db, id, ctx.user?.id) };
   },
-  createListing: (ctx) => {
-    const result = createListing(
-      ctx.db,
-      owner(ctx),
-      /** @type {components['schemas']['ListingInput']} */ (ctx.input),
-      String(ctx.values['Idempotency-Key'])
-    );
+  createListing: async (ctx) => {
+    const input = /** @type {components['schemas']['ListingInput']} */ (ctx.input);
+    const photos = await preparePhotos(ctx.db, undefined, input.photos);
+    const result = createListing(ctx.db, owner(ctx), input, String(ctx.values['Idempotency-Key']), photos);
     if (result.created) ctx.res.setHeader('Location', '/api/listings/' + result.item?.id);
     return { status: result.created ? 201 : 200, data: result.item };
   },
-  editListing: (ctx) => ({
-    status: 200,
-    data: editListing(
-      ctx.db,
-      owner(ctx),
-      listingId(ctx),
-      /** @type {components['schemas']['ListingInput']} */ (ctx.input)
-    )
-  }),
+  editListing: async (ctx) => {
+    const input = /** @type {components['schemas']['ListingInput']} */ (ctx.input);
+    const id = listingId(ctx);
+    checkEdit(ctx.db, owner(ctx), id);
+    const photos = await preparePhotos(ctx.db, id, input.photos);
+    return { status: 200, data: editListing(ctx.db, owner(ctx), id, input, photos) };
+  },
   archiveListing: (ctx) => {
     archiveListing(ctx.db, owner(ctx), listingId(ctx));
     return { status: 204 };
@@ -106,7 +141,8 @@ const actions = {
     data: completeListing(ctx.db, owner(ctx), listingId(ctx))
   }),
   submitRequest: (ctx) => {
-    const result = submitRequest(ctx.db, owner(ctx), listingId(ctx), String(ctx.input.message));
+    const input = /** @type {components['schemas']['RequestInput']} */ (ctx.input);
+    const result = submitRequest(ctx.db, owner(ctx), listingId(ctx), input.message, input.offeredListingId);
     return { status: result.created ? 201 : 200, data: result.item };
   },
   requests: (ctx) => ({
@@ -119,16 +155,34 @@ const actions = {
   }),
   acceptRequest: (ctx) => ({
     status: 200,
-    data: acceptRequest(ctx.db, owner(ctx), requestId(ctx), String(ctx.input.handoff))
+    data: acceptRequest(
+      ctx.db,
+      owner(ctx),
+      requestId(ctx),
+      String(ctx.input.handoff),
+      typeof ctx.input.expectedRevision === 'number' ? ctx.input.expectedRevision : undefined
+    )
   }),
   withdrawRequest: (ctx) => ({
     status: 200,
     data: withdrawRequest(ctx.db, owner(ctx), requestId(ctx))
-  })
+  }),
+  reviseRequest: (ctx) => {
+    const input = /** @type {components['schemas']['RequestInput']} */ (ctx.input);
+    return {
+      status: 200,
+      data: reviseRequest(ctx.db, owner(ctx), requestId(ctx), input.message, input.offeredListingId)
+    };
+  },
+  declineRequest: (ctx) => ({
+    status: 200,
+    data: closeRequest(ctx.db, owner(ctx), requestId(ctx), 'decline')
+  }),
+  cancelRequest: (ctx) => ({ status: 200, data: closeRequest(ctx.db, owner(ctx), requestId(ctx), 'cancel') })
 };
 
 const routes = Object.entries(spec.paths).map(([path, handlers]) => ({
-  match: new RegExp('^' + path.replaceAll(/\{(\w+)\}/g, '(?<$1>[^/]+)') + '$'),
+  match: new RegExp('^' + path.replaceAll('.', '\\.').replaceAll(/\{(\w+)\}/g, '(?<$1>[^/]+)') + '$'),
   handlers: /** @type {Record<string,Operation>} */ (/** @type {unknown} */ (handlers))
 }));
 
@@ -223,7 +277,10 @@ export function apiHandler(db, config) {
       const schemas = /** @type {Record<string,ObjectSchema>} */ (
         /** @type {unknown} */ (spec.components.schemas)
       );
-      input = validateObject(normalize(await readJson(req)), schemas[ref]);
+      input = validateObject(
+        normalize(await readJson(req, ref === 'ListingInput' ? 8_100_000 : undefined)),
+        schemas[ref]
+      );
     }
     const result = await actions[operation.operationId]({
       db,

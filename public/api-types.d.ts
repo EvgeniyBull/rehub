@@ -116,7 +116,10 @@ export interface paths {
         /** Доступні речі */
         get: operations["listings"];
         put?: never;
-        /** Публікація речі */
+        /**
+         * Публікація речі
+         * @description Тіло з фотографіями обмежено 8 100 000 байт. Решта JSON-запитів обмежені 16 КіБ.
+         */
         post: operations["createListing"];
         delete?: never;
         options?: never;
@@ -245,6 +248,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Список обраних доступних речей */
+        get: operations["favorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/favorites/{listingId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Зберегти оголошення */
+        put: operations["addFavorite"];
+        post?: never;
+        /** Прибрати оголошення з обраного */
+        delete: operations["removeFavorite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{requestId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Відхилити заявку */
+        post: operations["declineRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{requestId}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Скасувати погоджену передачу */
+        post: operations["cancelRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Оновити заявку */
+        put: operations["reviseRequest"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/media/{photoId}.webp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Фотографія оголошення */
+        get: operations["listingPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -270,12 +376,18 @@ export interface components {
             condition: "excellent" | "good" | "fair";
             categoryId: string;
             tags: string[];
+            /** @description У порядку показу. Для збереження фото передайте наявний URL; для нового — JPEG, PNG чи WebP у data URL. За відсутності поля редагування зберігає галерею. */
+            photos?: string[];
         };
         RequestInput: {
             message: string;
+            /** @description Власне доступне оголошення з типом «Обмін». За відсутності поля пропозиція описується текстом. */
+            offeredListingId?: number;
         };
         HandoffInput: {
             handoff: string;
+            /** @description Версія заявки, яку переглянув власник. */
+            expectedRevision?: number;
         };
         Lookup: {
             id: string;
@@ -312,6 +424,7 @@ export interface components {
             ownerId: number;
             ownerName: string;
             categoryLabel: string;
+            saved: boolean;
         };
         Listing: {
             id: number;
@@ -331,6 +444,13 @@ export interface components {
             ownerName: string;
             categoryLabel: string;
             tags: components["schemas"]["Lookup"][];
+            saved: boolean;
+            gallery: string[];
+            myRequest: {
+                id: number;
+                /** @enum {string} */
+                status: "pending" | "accepted" | "closed" | "withdrawn";
+            } | null;
         };
         ListingPage: {
             items: components["schemas"]["ListingSummary"][];
@@ -353,6 +473,11 @@ export interface components {
             status: "pending" | "accepted" | "closed" | "withdrawn";
             handoff: string | null;
             createdAt: string;
+            offeredListingId: number | null;
+            offeredTitle: string | null;
+            resolution: ("reserved" | "declined" | "canceled" | "archive") | null;
+            revision: number;
+            offeredVisible: boolean;
         };
         RequestPage: {
             items: components["schemas"]["Request"][];
@@ -693,6 +818,7 @@ export interface operations {
                 tag?: string;
                 before?: number;
                 limit?: number;
+                condition?: "excellent" | "good" | "fair";
             };
             header?: never;
             path?: never;
@@ -771,6 +897,7 @@ export interface operations {
             query?: {
                 before?: number;
                 limit?: number;
+                mode?: "gift" | "swap";
             };
             header?: never;
             path?: never;
@@ -1076,6 +1203,222 @@ export interface operations {
             422: components["responses"]["Problem422"];
             500: components["responses"]["Problem500"];
             503: components["responses"]["Problem503"];
+        };
+    };
+    favorites: {
+        parameters: {
+            query?: {
+                before?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Успіх */
+            200: {
+                headers: {
+                    /** @description Ідентифікатор запиту в журналі */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingPage"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            405: components["responses"]["Problem405"];
+            422: components["responses"]["Problem422"];
+            500: components["responses"]["Problem500"];
+            503: components["responses"]["Problem503"];
+        };
+    };
+    addFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Виконано */
+            204: {
+                headers: {
+                    /** @description Ідентифікатор запиту в журналі */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            405: components["responses"]["Problem405"];
+            409: components["responses"]["Problem409"];
+            422: components["responses"]["Problem422"];
+            500: components["responses"]["Problem500"];
+            503: components["responses"]["Problem503"];
+        };
+    };
+    removeFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Виконано */
+            204: {
+                headers: {
+                    /** @description Ідентифікатор запиту в журналі */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            405: components["responses"]["Problem405"];
+            409: components["responses"]["Problem409"];
+            422: components["responses"]["Problem422"];
+            500: components["responses"]["Problem500"];
+            503: components["responses"]["Problem503"];
+        };
+    };
+    declineRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Успіх */
+            200: {
+                headers: {
+                    /** @description Ідентифікатор запиту в журналі */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            405: components["responses"]["Problem405"];
+            409: components["responses"]["Problem409"];
+            422: components["responses"]["Problem422"];
+            500: components["responses"]["Problem500"];
+            503: components["responses"]["Problem503"];
+        };
+    };
+    cancelRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Успіх */
+            200: {
+                headers: {
+                    /** @description Ідентифікатор запиту в журналі */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            405: components["responses"]["Problem405"];
+            409: components["responses"]["Problem409"];
+            422: components["responses"]["Problem422"];
+            500: components["responses"]["Problem500"];
+            503: components["responses"]["Problem503"];
+        };
+    };
+    reviseRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestInput"];
+            };
+        };
+        responses: {
+            /** @description Успіх */
+            200: {
+                headers: {
+                    /** @description Ідентифікатор запиту в журналі */
+                    "X-Request-Id"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Request"];
+                };
+            };
+            400: components["responses"]["Problem400"];
+            401: components["responses"]["Problem401"];
+            403: components["responses"]["Problem403"];
+            404: components["responses"]["Problem404"];
+            405: components["responses"]["Problem405"];
+            409: components["responses"]["Problem409"];
+            413: components["responses"]["Problem413"];
+            415: components["responses"]["Problem415"];
+            422: components["responses"]["Problem422"];
+            500: components["responses"]["Problem500"];
+            503: components["responses"]["Problem503"];
+        };
+    };
+    listingPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photoId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Зображення WebP */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+            404: components["responses"]["Problem404"];
         };
     };
 }

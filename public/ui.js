@@ -52,7 +52,7 @@ function icon(category) {
 
 /** @param {components['schemas']['ListingSummary']} item @param {boolean} detail @param {boolean} [eager] */
 export function image(item, detail, eager = false) {
-  const raster = item.photo && /^\/assets\/[a-z]+\.webp$/.test(item.photo);
+  const raster = item.photo && /^\/(?:assets\/photos\/[a-z]+|media\/[a-f0-9-]{36})\.webp$/.test(item.photo);
   const style = detail ? 'detail-media' : 'card-image';
   return raster
     ? `<img class="${style}" src="${esc(item.photo)}" alt="${esc(item.title)}"
@@ -87,7 +87,7 @@ export function conditionName(val) {
 /** @param {HTMLFormElement} form @param {() => Promise<unknown>} work */
 export async function submit(form, work) {
   const button = element(form, 'button[type=submit]', HTMLButtonElement);
-  const error = element(form, '[role=alert]', HTMLParagraphElement);
+  const error = element(form, '[data-form-error], [role=alert]:not(#photo-error)', HTMLParagraphElement);
   if (button.disabled) return;
   button.disabled = true;
   error.hidden = true;

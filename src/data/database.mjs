@@ -32,11 +32,12 @@ export function migrate(db) {
   const dir = new URL('../../migrations/', import.meta.url);
   transaction(db, () => {
     db.exec('CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY) STRICT');
-    for (const name of readdirSync(dir).filter((file) => file.endsWith('.sql')).sort()) {
+    for (const name of readdirSync(dir)
+      .filter((file) => file.endsWith('.sql'))
+      .sort()) {
       if (db.prepare('SELECT 1 FROM migrations WHERE name = ?').get(name)) continue;
       db.exec(readFileSync(new URL(name, dir), 'utf8'));
       db.prepare('INSERT INTO migrations VALUES (?)').run(name);
     }
   });
 }
-

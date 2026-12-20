@@ -368,6 +368,19 @@
               "maximum": 24,
               "default": 12
             }
+          },
+          {
+            "name": "condition",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "excellent",
+                "good",
+                "fair"
+              ]
+            }
           }
         ],
         "responses": {
@@ -502,7 +515,8 @@
           "503": {
             "$ref": "#/components/responses/Problem503"
           }
-        }
+        },
+        "description": "Тіло з фотографіями обмежено 8 100 000 байт. Решта JSON-запитів обмежені 16 КіБ."
       }
     },
     "/api/me/listings": {
@@ -533,6 +547,18 @@
               "minimum": 1,
               "maximum": 24,
               "default": 12
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "gift",
+                "swap"
+              ]
             }
           }
         ],
@@ -1175,6 +1201,447 @@
           }
         }
       }
+    },
+    "/api/me/favorites": {
+      "get": {
+        "operationId": "favorites",
+        "summary": "Список обраних доступних речей",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 24,
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успіх",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Ідентифікатор запиту в журналі",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        }
+      }
+    },
+    "/api/me/favorites/{listingId}": {
+      "put": {
+        "operationId": "addFavorite",
+        "summary": "Зберегти оголошення",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Виконано",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Ідентифікатор запиту в журналі",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeFavorite",
+        "summary": "Прибрати оголошення з обраного",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "listingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Виконано",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Ідентифікатор запиту в журналі",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        }
+      }
+    },
+    "/api/requests/{requestId}/decline": {
+      "post": {
+        "operationId": "declineRequest",
+        "summary": "Відхилити заявку",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успіх",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Ідентифікатор запиту в журналі",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        }
+      }
+    },
+    "/api/requests/{requestId}/cancel": {
+      "post": {
+        "operationId": "cancelRequest",
+        "summary": "Скасувати погоджену передачу",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успіх",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Ідентифікатор запиту в журналі",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        }
+      }
+    },
+    "/api/requests/{requestId}": {
+      "put": {
+        "operationId": "reviseRequest",
+        "summary": "Оновити заявку",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Успіх",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Ідентифікатор запиту в журналі",
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Request"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Problem405"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "413": {
+            "$ref": "#/components/responses/Problem413"
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem503"
+          }
+        }
+      }
+    },
+    "/media/{photoId}.webp": {
+      "get": {
+        "operationId": "listingPhoto",
+        "summary": "Фотографія оголошення",
+        "security": [],
+        "parameters": [
+          {
+            "name": "photoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Зображення WebP",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1276,6 +1743,17 @@
             },
             "maxItems": 5,
             "uniqueItems": true
+          },
+          "photos": {
+            "type": "array",
+            "description": "У порядку показу. Для збереження фото передайте наявний URL; для нового — JPEG, PNG чи WebP у data URL. За відсутності поля редагування зберігає галерею.",
+            "maxItems": 4,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000100
+            }
           }
         },
         "required": [
@@ -1296,6 +1774,11 @@
             "type": "string",
             "minLength": 5,
             "maxLength": 600
+          },
+          "offeredListingId": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Власне доступне оголошення з типом «Обмін». За відсутності поля пропозиція описується текстом."
           }
         },
         "required": [
@@ -1310,6 +1793,11 @@
             "type": "string",
             "minLength": 8,
             "maxLength": 600
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Версія заявки, яку переглянув власник."
           }
         },
         "required": [
@@ -1479,6 +1967,9 @@
           },
           "categoryLabel": {
             "type": "string"
+          },
+          "saved": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1494,7 +1985,8 @@
           "createdAt",
           "ownerId",
           "ownerName",
-          "categoryLabel"
+          "categoryLabel",
+          "saved"
         ],
         "additionalProperties": false
       },
@@ -1578,6 +2070,45 @@
             "items": {
               "$ref": "#/components/schemas/Lookup"
             }
+          },
+          "saved": {
+            "type": "boolean"
+          },
+          "gallery": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 4
+          },
+          "myRequest": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "accepted",
+                      "closed",
+                      "withdrawn"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "status"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1594,7 +2125,10 @@
           "ownerId",
           "ownerName",
           "categoryLabel",
-          "tags"
+          "tags",
+          "saved",
+          "gallery",
+          "myRequest"
         ],
         "additionalProperties": false
       },
@@ -1693,6 +2227,50 @@
           },
           "createdAt": {
             "type": "string"
+          },
+          "offeredListingId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offeredTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "reserved",
+                  "declined",
+                  "canceled",
+                  "archive"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "offeredVisible": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -1708,7 +2286,12 @@
           "message",
           "status",
           "handoff",
-          "createdAt"
+          "createdAt",
+          "offeredListingId",
+          "offeredTitle",
+          "resolution",
+          "revision",
+          "offeredVisible"
         ],
         "additionalProperties": false
       },
@@ -2162,4 +2745,3 @@
     }
   }
 }
-

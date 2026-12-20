@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { account, auth } from './account.js';
 import { catalog } from './catalog.js';
+import { photoCredits } from './credits.js';
 import { detail, editor } from './listing.js';
 import { element, errorBox, errorText, heading } from './ui.js';
 
@@ -63,15 +64,16 @@ async function render() {
     root.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
-  if (path === '/') await catalog(view);
+  if (path === '/') await catalog(view, new URLSearchParams(query));
+  else if (path === '/credits') root.innerHTML = photoCredits();
   else if (path === '/guide') {
     root.innerHTML = `<section class="screen"><a class="back" href="#/">← До каталогу</a>
       ${heading('Як це працює')}
       <div class="guide">
         <article class="panel"><h2>Знайдіть або додайте річ</h2><p>Шукайте за назвою, містом або категорією. Для власної речі виберіть дарування чи обмін.</p></article>
-        <article class="panel"><h2>Подайте заявку</h2><p>Напишіть власнику, коли вам зручно забрати річ. Для обміну опишіть, що пропонуєте.</p></article>
+        <article class="panel"><h2>Подайте заявку</h2><p>Напишіть власнику. Для обміну можна вибрати власну річ із каталогу або описати пропозицію.</p></article>
         <article class="panel"><h2>Підтвердьте вибір</h2><p>Власник обирає одну заявку і залишає домовленість, яку бачить тільки обраний отримувач.</p></article>
-        <article class="panel"><h2>Передайте річ</h2><p>Після зустрічі власник позначає річ як передану. Статус заявки видно в кабінеті.</p></article>
+        <article class="panel"><h2>Передайте річ</h2><p>Після зустрічі позначте передачу в кабінеті. Якщо плани змінилися, скасуйте домовленість і речі знову з’являться в каталозі.</p></article>
       </div><a class="button" href="#/">Переглянути каталог</a></section>`;
   } else if (path === '/login' || path === '/register') auth(view, path === '/register', after);
   else if (detailId && /^\d+$/.test(detailId) && route.length === 2 && page === 'item') {
@@ -79,7 +81,7 @@ async function render() {
   } else if (path === '/new' || /^\/edit\/\d+$/.test(path)) {
     if (!user) auth(view, false, path);
     else await editor(view, path === '/new' ? undefined : Number(detailId));
-  } else if (/^\/account(?:\/(incoming|outgoing))?$/.test(path)) {
+  } else if (/^\/account(?:\/(incoming|outgoing|saved))?$/.test(path)) {
     if (!user) auth(view, false, path);
     else await account(view, detailId ?? '');
   } else root.innerHTML = heading('Сторінку не знайдено') + '<a class="back" href="#/">← До каталогу</a>';

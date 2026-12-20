@@ -1,7 +1,10 @@
 /** @import { DatabaseSync, SQLInputValue, SQLOutputValue } from 'node:sqlite' */
 /** @typedef {Record<string, SQLOutputValue>} Row */
 const projection = `
-  l.id,l.title,l.description,l.city,l.condition,l.mode,l.status,l.photo,
+  l.id,l.title,l.description,l.city,l.condition,l.mode,l.status,
+  coalesce((SELECT coalesce(p.asset,'/media/' || p.id || '.webp')
+    FROM listing_photos p WHERE p.listing_id=l.id ORDER BY p.position LIMIT 1),l.photo) AS photo,
+  EXISTS(SELECT 1 FROM favorites f WHERE f.listing_id=l.id AND f.user_id=?) AS saved,
   l.created_at AS createdAt,l.owner_id AS ownerId,u.name AS ownerName,
   c.id AS categoryId,c.label AS categoryLabel`;
 const tables = 'FROM listings l JOIN categories c ON c.id=l.category_id JOIN users u ON u.id=l.owner_id';
@@ -17,6 +20,7 @@ function listing(row) {
     mode: String(row.mode),
     status: String(row.status),
     photo: row.photo ? String(row.photo) : null,
+    saved: row.saved === 1,
     createdAt: String(row.createdAt),
     ownerId: Number(row.ownerId),
     ownerName: String(row.ownerName),
@@ -25,9 +29,9 @@ function listing(row) {
   };
 }
 
-/** @param {DatabaseSync} db @param {number} id */
-export function getListing(db, id) {
-  const row = db.prepare(`SELECT ${projection} ${tables} WHERE l.id=?`).get(id);
+/** @param {DatabaseSync} db @param {number} id @param {number} [viewerId] */
+export function getListing(db, id, viewerId = 0) {
+  const row = db.prepare(`SELECT ${projection} ${tables} WHERE l.id=?`).get(viewerId, id);
   if (!row) return null;
   const tags = db
     .prepare(
@@ -38,18 +42,66 @@ export function getListing(db, id) {
     )
     .all(id)
     .map((tag) => ({ id: String(tag.id), label: String(tag.label) }));
-  return { ...listing(row), tags };
+  const item = listing(row);
+  const gallery = db
+    .prepare(
+      `
+    SELECT coalesce(asset,'/media/' || id || '.webp') AS url FROM listing_photos
+    WHERE listing_id=? ORDER BY position`
+    )
+    .all(id)
+    .map((photo) => String(photo.url));
+  if (!gallery.length && item.photo) gallery.push(item.photo);
+  const request = db
+    .prepare('SELECT id,status FROM requests WHERE listing_id=? AND requester_id=?')
+    .get(id, viewerId);
+  return {
+    ...item,
+    tags,
+    gallery,
+    myRequest: request ? { id: Number(request.id), status: String(request.status) } : null
+  };
+}
+
+/** @param {DatabaseSync} db @param {number} id @param {number} [viewerId] */
+export function canViewListing(db, id, viewerId = 0) {
+  return !!db
+    .prepare(
+      `
+    SELECT 1 FROM listings l WHERE l.id=? AND l.status<>'archived' AND
+      (l.status='open' OR l.owner_id=? OR EXISTS (
+        SELECT 1 FROM requests r JOIN listings target ON target.id=r.listing_id
+        WHERE r.status='accepted' AND (r.listing_id=l.id OR r.offered_listing_id=l.id)
+          AND (r.requester_id=? OR target.owner_id=?)))`
+    )
+    .get(id, viewerId, viewerId, viewerId);
 }
 
 /**
  * @param {DatabaseSync} db
- * @param {{q?:string,city?:string,mode?:string,category?:string,tag?:string,before?:number,limit:number,ownerId?:number}} options
+ * @param {{q?:string,city?:string,mode?:string,condition?:string,category?:string,tag?:string,before?:number,limit:number,ownerId?:number,viewerId?:number,onlySaved?:boolean}} options
  */
 export function listListings(db, options) {
-  const { q, city, mode, category, tag, before, limit, ownerId } = options;
+  const {
+    q,
+    city,
+    mode,
+    condition,
+    category,
+    tag,
+    before,
+    limit,
+    ownerId,
+    viewerId = 0,
+    onlySaved
+  } = options;
   const where = [ownerId ? "l.owner_id=? AND l.status<>'archived'" : "l.status='open'"];
   /** @type {SQLInputValue[]} */
-  const values = ownerId ? [ownerId] : [];
+  const values = ownerId ? [viewerId, ownerId] : [viewerId];
+  if (onlySaved) {
+    where.push('EXISTS (SELECT 1 FROM favorites f WHERE f.listing_id=l.id AND f.user_id=?)');
+    values.push(viewerId);
+  }
   if (q) {
     where.push('instr(l.search_text,?)>0');
     values.push(q.toLocaleLowerCase('uk'));
@@ -61,6 +113,10 @@ export function listListings(db, options) {
   if (mode) {
     where.push('l.mode=?');
     values.push(mode);
+  }
+  if (condition) {
+    where.push('l.condition=?');
+    values.push(condition);
   }
   if (category) {
     where.push('l.category_id=?');

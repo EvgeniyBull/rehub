@@ -2,9 +2,12 @@
 /** @typedef {Record<string, SQLOutputValue>} Row */
 const projection = `r.id,r.listing_id AS listingId,r.requester_id AS requesterId,
   l.owner_id AS ownerId,l.title AS listingTitle,l.status AS listingStatus,l.mode,
-  u.name AS requesterName,o.name AS ownerName,r.message,r.status,r.handoff,r.created_at AS createdAt`;
+  u.name AS requesterName,o.name AS ownerName,r.message,r.status,r.handoff,r.created_at AS createdAt,
+  r.offered_listing_id AS offeredListingId, offer.title AS offeredTitle, r.resolution, r.revision,
+  (offer.status='open' OR r.status='accepted') AS offeredVisible`;
 const tables = `FROM requests r JOIN listings l ON r.listing_id=l.id
-  JOIN users u ON u.id=r.requester_id JOIN users o ON o.id=l.owner_id`;
+  JOIN users u ON u.id=r.requester_id JOIN users o ON o.id=l.owner_id
+  LEFT JOIN listings offer ON offer.id=r.offered_listing_id`;
 
 /** @param {Row} row */
 function request(row) {
@@ -20,6 +23,11 @@ function request(row) {
     ownerName: String(row.ownerName),
     message: String(row.message),
     status: String(row.status),
+    offeredListingId: row.offeredListingId === null ? null : Number(row.offeredListingId),
+    offeredTitle: row.offeredTitle === null ? null : String(row.offeredTitle),
+    resolution: row.resolution === null ? null : String(row.resolution),
+    revision: Number(row.revision),
+    offeredVisible: row.offeredVisible === 1,
     handoff: row.handoff ? String(row.handoff) : null,
     createdAt: String(row.createdAt)
   };

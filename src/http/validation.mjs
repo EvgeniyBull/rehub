@@ -32,8 +32,8 @@ function valid(value, rule) {
   );
 }
 
-/** @param {IncomingMessage} req @returns {Promise<unknown>} */
-export async function readJson(req) {
+/** @param {IncomingMessage} req @param {number} [limit] @returns {Promise<unknown>} */
+export async function readJson(req, limit = 16_384) {
   if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] ?? '')) {
     throw new Problem(415, 'unsupported-media', 'Надішліть дані як application/json.');
   }
@@ -43,9 +43,9 @@ export async function readJson(req) {
   for await (const chunk of req) {
     const part = Buffer.from(chunk);
     size += part.length;
-    if (size <= 16_384) chunks.push(part);
+    if (size <= limit) chunks.push(part);
   }
-  if (size > 16_384) throw new Problem(413, 'body-too-large', 'Дані форми завеликі.');
+  if (size > limit) throw new Problem(413, 'body-too-large', 'Дані форми завеликі.');
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {

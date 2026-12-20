@@ -1,4 +1,7 @@
 import { api } from './api.js';
+import { bindFavorites, favoriteControl } from './favorites.js';
+import { bindGallery, editGallery, galleryMarkup } from './gallery.js';
+import { offerChoices, requestFields } from './offers.js';
 import {
   badge,
   conditionName,
@@ -7,7 +10,6 @@ import {
   errorText,
   esc,
   heading,
-  image,
   loading,
   noticeBox,
   select,
@@ -27,9 +29,10 @@ export async function detail({ root, user, go, notice }, id) {
     if (!place.isConnected) return;
     place.innerHTML = `${noticeBox(notice)}
       <div class="two-cols">
-      <div>${image(item, true)}</div>
+      <div>${galleryMarkup(item)}</div>
       <div class="detail-block">
         <div>${badge(item.mode)}${heading(item.title)}</div>
+        ${item.status === 'open' ? `<div class="form-actions">${favoriteControl(item, !!user)}<p data-favorite-status role="status"></p></div>` : ''}
         <dl class="facts"><div><dt>Місто</dt><dd>${esc(item.city)}</dd></div>
           <div><dt>Стан</dt><dd>${conditionName(item.condition)}</dd></div>
           <div><dt>Доступність</dt><dd>${statusName(item.status)}</dd></div></dl>
@@ -44,20 +47,28 @@ export async function detail({ root, user, go, notice }, id) {
         }
         ${!user ? `<div><a class="button" href="#/login?after=/item/${id}">Увійти, щоб подати заявку</a></div>` : ''}
         ${
-          user && user.id !== item.ownerId
+          user && user.id !== item.ownerId && item.status === 'open' && !item.myRequest
             ? `<form class="panel form" id="request">
           <label class="field">${item.mode === 'swap' ? 'Що пропонуєте в обмін?' : 'Повідомлення власнику'}
             <textarea name="message" rows="3" minlength="5" maxlength="600" required></textarea></label>
+          ${item.mode === 'swap' ? '<div data-offer aria-busy="true" role="status">Завантажуємо ваші речі…</div>' : ''}
           <p class="inline-error" role="alert" hidden></p><button type="submit">Подати заявку</button></form>`
             : ''
         }
+        ${item.myRequest ? `<div><a class="button secondary" href="#/account/outgoing">Моя заявка · ${statusName(item.myRequest.status)}</a></div>` : ''}
       </div></div>`;
+    bindGallery(place, item);
+    bindFavorites(place);
+    const offer = place.querySelector('[data-offer]');
+    if (offer instanceof HTMLElement) void offerChoices(offer);
     const form = place.querySelector('#request');
     if (form instanceof HTMLFormElement)
       form.onsubmit = (event) => {
         event.preventDefault();
         void submit(form, async () => {
-          await api.send(id, { message: String(new FormData(form).get('message')) });
+          if (offer?.getAttribute('aria-busy') === 'true')
+            throw new Error('Зачекайте, поки завантажаться ваші речі.');
+          await api.send(id, requestFields(form));
           go('/account/outgoing', 'Заявку подано. Статус доступний у кабінеті.');
         });
       };
@@ -91,16 +102,23 @@ export async function editor({ root, user, go }, id) {
         { id: 'good', label: 'Добрий' },
         { id: 'fair', label: 'Зі слідами використання' }
       ])}
+      <fieldset class="fieldset"><legend>Фотографії речі</legend>
+      <button id="pick-photos" class="secondary" type="button" aria-describedby="photo-help">Вибрати фото</button>
+      <input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <p id="photo-help" class="muted">До 4 фото. JPEG, PNG або WebP до 10 МБ. Перше фото стане обкладинкою.</p>
+      <p id="photo-error" class="inline-error" role="alert" hidden></p>
+      <div class="photo-previews" id="photo-previews"></div></fieldset>
       <fieldset class="fieldset"><legend>Мітки</legend><div class="checks">${meta.tags
         .map(
           (tag) =>
             `<label><input name="tags" type="checkbox" value="${esc(tag.id)}"${item?.tags.some((value) => value.id === tag.id) ? ' checked' : ''}> ${esc(tag.label)}</label>`
         )
         .join('')}</div></fieldset>
-      <p class="inline-error" role="alert" hidden></p>
+      <p class="inline-error" data-form-error role="alert" hidden></p>
       <button type="submit">${id ? 'Зберегти зміни' : 'Опублікувати'}</button>
       </form>`;
     const form = element(place, '#listing-form', HTMLFormElement);
+    const getPhotos = editGallery(form, item?.gallery ?? []);
     let key = '';
     let previous = '';
     form.onsubmit = (event) => {
@@ -114,7 +132,8 @@ export async function editor({ root, user, go }, id) {
           categoryId: String(data.get('categoryId')),
           mode: String(data.get('mode')),
           condition: String(data.get('condition')),
-          tags: data.getAll('tags').map(String)
+          tags: data.getAll('tags').map(String),
+          photos: getPhotos()
         })
       );
       const serialized = JSON.stringify(fields);

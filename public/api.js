@@ -52,6 +52,10 @@ export const api = {
   listings: (query) => read(filtered('/listings', query)),
   /** @param {URLSearchParams} query @returns {Promise<Schemas['ListingPage']>} */
   myListings: (query) => read(filtered('/me/listings', query)),
+  /** @param {URLSearchParams} query @returns {Promise<Schemas['ListingPage']>} */
+  favorites: (query) => read(filtered('/me/favorites', query)),
+  /** @param {number} id @param {boolean} saved */
+  setFavorite: (id, saved) => read('/me/favorites/' + id, write(saved ? 'PUT' : 'DELETE')),
   /** @param {number} id @returns {Promise<Schemas['Listing']>} */
   listing: (id) => read('/listings/' + id),
   /** @param {Schemas['ListingInput']} form @param {string} key @returns {Promise<Schemas['Listing']>} */
@@ -66,8 +70,14 @@ export const api = {
   send: (id, form) => read('/listings/' + id + '/requests', write('POST', form)),
   /** @param {URLSearchParams} query @returns {Promise<Schemas['RequestPage']>} */
   requests: (query) => read(filtered('/me/requests', query)),
-  /** @param {number} id @param {Schemas['HandoffInput']} form */
+  /** @param {number} id @param {Schemas['HandoffInput']} form @returns {Promise<Schemas['Request']>} */
   accept: (id, form) => read('/requests/' + id + '/accept', write('POST', form)),
   /** @param {number} id */
-  withdraw: (id) => read('/requests/' + id + '/withdraw', write('POST'))
+  withdraw: (id) => read('/requests/' + id + '/withdraw', write('POST')),
+  /** @param {number} id @param {Schemas['RequestInput']} form */
+  revise: (id, form) => read('/requests/' + id, write('PUT', form)),
+  /** @param {number} id */
+  decline: (id) => read('/requests/' + id + '/decline', write('POST')),
+  /** @param {number} id */
+  cancel: (id) => read('/requests/' + id + '/cancel', write('POST'))
 };
