@@ -1,6 +1,14 @@
 /** @import { components } from './api-types.d.ts' */
 /** @typedef {components['schemas']} Schemas */
 
+export class ApiError extends Error {
+  /** @param {number} status @param {string} message */
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
 /**
  * @param {string} url @param {RequestInit} [options]
  */
@@ -8,7 +16,7 @@ async function read(url, options) {
   const response = await fetch('/api' + url, options);
   if (!response.ok) {
     const problem = /** @type {Schemas['Problem']} */ (await response.json().catch(() => ({})));
-    throw new Error(problem.detail || 'Наразі сервіс недоступний. Спробуйте ще раз.');
+    throw new ApiError(response.status, problem.detail || 'Наразі сервіс недоступний. Спробуйте ще раз.');
   }
   return response.status === 204 ? null : response.json();
 }

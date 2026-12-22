@@ -77,7 +77,20 @@ test('Catalog filters, empty state and layout at 320 CSS px', async ({ page }) =
   await page.getByRole('button', { name: 'Знайти' }).click();
   await expect(page.getByText(/Нічого не знайдено/)).toBeVisible();
   await page.getByRole('button', { name: 'Скинути фільтри' }).click();
-  await expect(page.getByRole('link', { name: 'Настільна лампа', exact: true })).toBeVisible();
+  const lamp = page.getByRole('link', { name: 'Настільна лампа', exact: true });
+  await expect(lamp).toBeVisible();
+  await page.route('**/api/listings/246', (route) => route.abort(), { times: 1 });
+  await lamp.click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByRole('button', { name: 'Повторити' }).click();
+  await expect(page.getByRole('heading', { name: 'Настільна лампа' })).toBeVisible();
+  await expect(page.locator('[data-main-photo] img')).toHaveJSProperty('complete', true);
+  await expect(page.locator('[data-main-photo] img')).not.toHaveJSProperty('naturalWidth', 0);
+  await page.getByRole('link', { name: 'Джерела фотографій' }).first().click();
+  await expect(page.locator('.photo-credits li')).toHaveCount(26);
+  await page.goto('/#/item/999999');
+  await expect(page.getByText('Оголошення недоступне.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Повторити' })).toHaveCount(0);
 });
 
 test('Publish two photos, pick the cover, browse the gallery, and persist a favorite', async ({ page }) => {

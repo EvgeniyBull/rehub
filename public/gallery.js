@@ -19,6 +19,11 @@ export function galleryMarkup(item) {
       .join('')}</div>`
         : ''
     }
+    ${
+      item.gallery.some((url) => url.startsWith('/assets/photos/'))
+        ? '<p class="muted photo-source">Демонстраційне фото. <a href="#/credits">Джерела фотографій</a></p>'
+        : ''
+    }
   </div>`;
 }
 

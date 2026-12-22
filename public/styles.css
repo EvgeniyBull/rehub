@@ -11,7 +11,6 @@
   --blue: #e5ebf0;
   --rust: #8d3829;
   --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --display: Georgia, 'Times New Roman', serif;
 }
 *,
 *::before,
@@ -80,13 +79,14 @@ h3 {
 }
 h1,
 h2 {
-  font-family: var(--display);
-  font-weight: normal;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  font-family: var(--font);
+  font-weight: 740;
+  letter-spacing: -0.045em;
+  line-height: 1.09;
+  overflow-wrap: anywhere;
 }
 h1 {
-  font-size: clamp(2.55rem, 7vw, 4.9rem);
+  font-size: clamp(2.15rem, 6.2vw, 4.45rem);
 }
 h2 {
   font-size: clamp(2rem, 4.5vw, 3.65rem);
@@ -255,8 +255,7 @@ main {
   color: #20392b;
   margin-top: 0.7rem;
 }
-.hero h1 em {
-  font-weight: inherit;
+.hero h1 span {
   color: #436046;
 }
 .hero p:not(.eyebrow) {
@@ -388,7 +387,7 @@ textarea {
   place-items: center;
   background: #e6e7d8;
   color: #53654d;
-  font: 4rem var(--display);
+  font: 4rem var(--font);
 }
 .listing-card .badge {
   position: absolute;
@@ -435,6 +434,11 @@ textarea {
 .photo-gallery img.detail-media {
   background: #eeeae1;
   object-fit: contain;
+}
+
+.photo-source {
+  font-size: 0.85rem;
+  margin-top: 0.55rem;
 }
 
 .thumbs,

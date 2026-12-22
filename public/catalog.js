@@ -33,7 +33,7 @@ export async function catalog({ root, user }, params) {
   root.innerHTML = `<section class="hero" aria-labelledby="welcome">
     <div class="hero-copy">
       <p class="eyebrow">Обмін і дарування поруч</p>
-      <h1 id="welcome">Друге життя<br><em>хороших речей</em></h1>
+      <h1 id="welcome">Друге життя<br><span>хороших речей</span></h1>
       <p>Знайдіть потрібне у своєму місті або передайте річ, якою більше не користуєтеся.</p>
       <div class="hero-actions"><button id="browse" type="button">Переглянути речі <span aria-hidden="true">↓</span></button>
       <a href="#/guide">Як це працює</a></div>

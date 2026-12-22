@@ -1,5 +1,6 @@
 import { hashPassword } from '../auth/service.mjs';
 import { transaction } from './database.mjs';
+import { photoSources } from '../../public/catalog-photos.js';
 /** @import { DatabaseSync } from 'node:sqlite' */
 
 const demo = [
@@ -66,85 +67,21 @@ const featured = [
     'camera'
   ]
 ];
-const inventory = [
-  [
-    'home',
-    'Ваза',
-    'Кавник',
-    'Рамка',
-    'Настінна полиця',
-    'Кошик',
-    'Підставка',
-    'Плед',
-    'Чашка',
-    'Комплект тарілок',
-    'Термос'
-  ],
-  [
-    'books',
-    'Збірка оповідань',
-    'Атлас',
-    'Фотоальбом',
-    'Довідник',
-    'Роман',
-    'Ілюстрована енциклопедія',
-    'Книга рецептів',
-    'Комікс',
-    'Словник',
-    'Путівник'
-  ],
-  [
-    'clothing',
-    'Худі',
-    'Куртка',
-    'Шарф',
-    'Сорочка',
-    'Светр',
-    'Шапка',
-    'Дощовик',
-    'Джинси',
-    'Рукавички',
-    'Футболка'
-  ],
-  [
-    'electronics',
-    'USB-клавіатура',
-    'Настільний годинник',
-    'Перехідник',
-    'Комп’ютерна миша',
-    'Радіоприймач',
-    'Калькулятор',
-    'Кабель',
-    'Ліхтарик',
-    'Колонки',
-    'Підставка для ноутбука'
-  ],
-  [
-    'hobbies',
-    'Пазл',
-    'Настільна гра',
-    'Матеріали для малювання',
-    'Набір для вишивання',
-    'Шахи',
-    'Килимок',
-    'Палітра',
-    'Метроном',
-    'Папір для ескізів'
-  ],
-  [
-    'children',
-    'Конструктор',
-    'Залізниця',
-    'Абетка',
-    'Дитячий рюкзак',
-    'Набір кубиків',
-    'Самокат',
-    'Іграшковий гараж',
-    'Кольорові олівці',
-    'Мозаїка',
-    'Лялька'
-  ]
+const photoOrder = [
+  ['ceramicvase', 'enamelteapot', 'chair', 'mug'],
+  ['bookatlas', 'bookpile', 'bookshelf', 'books'],
+  ['leatherjacket', 'denimjeans', 'norwegiansweater', 'backpack'],
+  ['computermouse', 'pocketradio', 'calculator', 'camera'],
+  ['artpalette', 'sewingkit', 'chessset', 'rhythmmetronome'],
+  ['toyblocks', 'toytrain', 'toycar', 'teddybear']
 ];
+const inventory = photoOrder.map((keys) =>
+  keys.map((key) => {
+    const photo = photoSources.find((candidate) => candidate.key === key);
+    if (!photo) throw new Error('Unknown seed photo: ' + key);
+    return photo;
+  })
+);
 
 /** @param {DatabaseSync} db */
 export async function seed(db) {
@@ -159,10 +96,10 @@ export async function seed(db) {
       VALUES (?,?,?,?,?,?,?,?,?,?,?)`);
     const tag = db.prepare('INSERT INTO listing_tags VALUES (?,?)');
     const cities = ['Київ', 'Одеса', 'Львів', 'Дніпро', 'Харків', 'Вінниця'];
-    const variants = ['Світлий', 'Темний', 'Класичний', 'Компактний'];
     for (let i = 0; i < 240; i++) {
       const group = inventory[i % inventory.length];
-      const title = group[1 + (Math.floor(i / 6) % 10)] + ' · ' + variants[Math.floor(i / 60)].toLowerCase();
+      const photo = group[Math.floor(i / inventory.length) % group.length];
+      const title = photo.label;
       const description = [
         'Зберігалося вдома. Деталі стану уточню в заявці.',
         'Для щоденного користування. Переважно самовивіз.',
@@ -171,14 +108,14 @@ export async function seed(db) {
       const city = cities[Math.floor(i / 5) % cities.length];
       const result = insertListing.run(
         ids[i % ids.length],
-        group[0],
+        photo.category,
         title,
         description,
         city,
         i % 6 < 2 ? 'excellent' : i % 6 < 5 ? 'good' : 'fair',
         i % 3 ? 'gift' : 'swap',
         (title + ' ' + description).toLocaleLowerCase('uk'),
-        null,
+        '/assets/photos/' + photo.key + '.webp',
         'demo-stock-' + i,
         'seed'
       );

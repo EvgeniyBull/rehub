@@ -1,4 +1,4 @@
-import { api } from './api.js';
+import { ApiError, api } from './api.js';
 import { bindFavorites, favoriteControl } from './favorites.js';
 import { bindGallery, editGallery, galleryMarkup } from './gallery.js';
 import { offerChoices, requestFields } from './offers.js';
@@ -6,6 +6,7 @@ import {
   badge,
   conditionName,
   element,
+  emptyBox,
   errorBox,
   errorText,
   esc,
@@ -19,6 +20,19 @@ import {
 
 /** @import { View } from './ui.js' */
 /** @import { components } from './api-types.d.ts' */
+
+/** @param {HTMLElement} place @param {unknown} error @param {() => void} tryAgain @param {string} [title] */
+function showLoadFailure(place, error, tryAgain, title = '') {
+  if (!place.isConnected) return;
+  const header = title ? heading(title) : '';
+  if (error instanceof ApiError && error.status === 404) {
+    place.innerHTML = header + emptyBox('Оголошення недоступне.');
+    return;
+  }
+  place.innerHTML =
+    header + errorBox(errorText(error)) + '<button class="secondary pager" type="button">Повторити</button>';
+  element(place, 'button', HTMLButtonElement).onclick = tryAgain;
+}
 
 /** @param {View} view @param {number} id */
 export async function detail({ root, user, go, notice }, id) {
@@ -73,7 +87,7 @@ export async function detail({ root, user, go, notice }, id) {
         });
       };
   } catch (error) {
-    if (place.isConnected) place.innerHTML = heading('Оголошення') + errorBox(errorText(error));
+    showLoadFailure(place, error, () => go('/item/' + id), 'Оголошення');
   }
 }
 
@@ -85,7 +99,7 @@ export async function editor({ root, user, go }, id) {
   try {
     const [meta, item] = await Promise.all([api.meta(), id ? api.listing(id) : Promise.resolve(null)]);
     if (!place.isConnected) return;
-    if (item && item.ownerId !== user?.id) throw new Error('Запитаний ресурс не знайдено.');
+    if (item && item.ownerId !== user?.id) throw new ApiError(404, 'Запитаний ресурс не знайдено.');
     place.innerHTML = `<form class="form panel" id="listing-form">
       <label class="field">Назва<input name="title" required minlength="3" maxlength="90" value="${esc(item?.title)}"></label>
       <label class="field">Опис<textarea name="description" rows="4" required minlength="12" maxlength="1200">${esc(item?.description)}</textarea></label>
@@ -147,6 +161,6 @@ export async function editor({ root, user, go }, id) {
       });
     };
   } catch (error) {
-    if (place.isConnected) place.innerHTML = errorBox(errorText(error));
+    showLoadFailure(place, error, () => go(id ? '/edit/' + id : '/new'));
   }
 }
